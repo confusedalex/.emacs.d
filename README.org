@@ -49,6 +49,7 @@ copying it.
   - [[#treesitter][Treesitter]]
   - [[#yaml][Yaml]]
 - [[#org-mode][Org-Mode]]
+  - [[#scaled-clock-table][Scaled clock table]]
 - [[#wordcloud][wordcloud]]
 - [[#email][Email]]
 - [[#jira][jira]]
@@ -1177,6 +1178,128 @@ Use ~htmlize~ for syntax-highlighting
               (lambda (a s v b)
                 (if a (my/org-export-to-weasyprint-pdf t s v b)
                   (org-open-file (my/org-export-to-weasyprint-pdf nil s v b)))))))))
+#+end_src
+** Scaled clock table
+#+begin_src emacs-lisp :tangle scaled-clock.el
+;;; scaled-clock.el --- Scale clocked time to a fixed workday -*- lexical-binding: t; -*-
+
+;; Dynamic block that takes the clocked time of a period (default: today),
+;; scales every task proportionally so the sum equals a target (default: 8h)
+;; and rounds to a booking unit (default: 15 min) without losing minutes.
+;;
+;; Usage in an Org file:
+;;   #+BEGIN: scaledclock :block today :target 8 :round 15
+;;   #+END:
+;; Put the cursor on the #+BEGIN line and press C-c C-c.
+;;
+;; Parameters:
+;;   :block   Any clocktable block (today, yesterday, today-1, 2026-11-27 ...).
+;;   :target  Target hours as a number (default 8).
+;;   :round   Rounding unit in minutes (default 15). Use 1 for no rounding.
+;;   :scope   file (default) or agenda.
+
+(require 'org)
+(require 'org-clock)
+(require 'cl-lib)
+
+(defun scaled-clock--own-times (entries)
+  "Return (HEADLINE . OWN-MINUTES) for ENTRIES from `org-clock-get-table-data'.
+OWN-MINUTES is the time clocked on the heading itself, without children."
+  (let ((vec (vconcat entries))
+        result)
+    (dotimes (i (length vec))
+      (let* ((entry (aref vec i))
+             (level (nth 0 entry))
+             (time (nth 4 entry))
+             (children 0)
+             (j (1+ i)))
+        (while (and (< j (length vec)) (> (nth 0 (aref vec j)) level))
+          (when (= (nth 0 (aref vec j)) (1+ level))
+            (cl-incf children (nth 4 (aref vec j))))
+          (cl-incf j))
+        (let ((own (- time children)))
+          (when (> own 0)
+            (push (cons (org-trim (org-link-display-format (nth 1 entry))) own)
+                  result)))))
+    (nreverse result)))
+
+(defun scaled-clock--distribute (times total-units)
+  "Split TOTAL-UNITS proportionally to TIMES with the largest remainder method."
+  (let* ((sum (apply #'+ times))
+         (exact (mapcar (lambda (time) (/ (* 1.0 time total-units) sum)) times))
+         (units (mapcar #'floor exact))
+         (missing (- total-units (apply #'+ units)))
+         (order (sort (number-sequence 0 (1- (length times)))
+                      (lambda (a b) (> (- (nth a exact) (nth a units))
+                                       (- (nth b exact) (nth b units))))))
+         (vec (vconcat units)))
+    (dotimes (k missing)
+      (cl-incf (aref vec (nth (mod k (length order)) order))))
+    (append vec nil)))
+
+(defun scaled-clock--collect (params)
+  "Return own clock times as (HEADLINE . MINUTES) for PARAMS."
+  (let* ((scope (or (plist-get params :scope) 'file))
+         (table-params (list :block (plist-get params :block)
+                             :tstart (plist-get params :tstart)
+                             :tend (plist-get params :tend)
+                             :maxlevel 99))
+         (files (if (eq scope 'agenda) (org-agenda-files t) nil)))
+    (if files
+        (progn
+          (org-agenda-prepare-buffers files)
+          (cl-mapcan (lambda (file)
+                       (with-current-buffer (find-buffer-visiting file)
+                         (save-excursion
+                           (save-restriction
+                             (widen)
+                             (scaled-clock--own-times
+                              (nth 2 (org-clock-get-table-data file table-params)))))))
+                     files))
+      (save-excursion
+        (save-restriction
+          (widen)
+          (scaled-clock--own-times
+           (nth 2 (org-clock-get-table-data nil table-params))))))))
+
+(defun org-dblock-write:scaledclock (params)
+  "Write a table with clocked time scaled to :target hours."
+  (let* ((params (org-combine-plists '(:block today :target 8 :round 15) params))
+         (target (round (* 60 (plist-get params :target))))
+         (unit (max 1 (plist-get params :round)))
+         (rows (scaled-clock--collect params))
+         (clocked (apply #'+ (mapcar #'cdr rows))))
+    (insert (format "#+CAPTION: Scaled to %s at %s, for %s.\n"
+                    (org-duration-from-minutes target)
+                    (format-time-string (org-time-stamp-format t t))
+                    (plist-get params :block)))
+    (if (zerop clocked)
+        (insert "No clocked time in this period.")
+      (let ((booked (mapcar (lambda (u) (* u unit))
+                            (scaled-clock--distribute (mapcar #'cdr rows)
+                                                      (/ target unit)))))
+        (insert "| Task | Clocked | Booked | Hours |\n|-\n")
+        (cl-loop for (headline . own) in rows
+                 for minutes in booked
+                 do (insert (format "| %s | %s | %s | %.2f |\n"
+                                    headline
+                                    (org-duration-from-minutes own)
+                                    (org-duration-from-minutes minutes)
+                                    (/ minutes 60.0))))
+        (insert (format "|-\n| *Total* | *%s* | *%s* | *%.2f* |\n"
+                        (org-duration-from-minutes clocked)
+                        (org-duration-from-minutes (apply #'+ booked))
+                        (/ (apply #'+ booked) 60.0)))
+        (insert (format "| Factor | %.2f | | |" (/ (* 1.0 target) clocked)))
+        (org-table-align)))))
+
+(provide 'scaled-clock)
+;;; scaled-clock.el ends here
+#+end_src
+
+#+begin_src emacs-lisp
+(with-eval-after-load 'org
+  (load (expand-file-name "scaled-clock" user-emacs-directory)))
 #+end_src
 * wordcloud
 Builts a worldcloud of the current buffer. Can be sortet
