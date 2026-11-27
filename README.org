@@ -545,6 +545,12 @@ can open, close or participate in Issues and even merge pull requests.
 (use-package forge
   :after magit)
 #+end_src
+
+#+begin_src emacs-lisp
+(use-package majutsu
+  :vc (:url "https://github.com/0WD0/majutsu"
+       :rev :newest))
+#+end_src
 ** Code commenting
 ~comment-dwin-2~ makes commenting a nicer experience. It supports comments in front and at the end of a line.
 #+begin_src emacs-lisp

@@ -335,6 +335,10 @@
 (use-package forge
   :after magit)
 
+(use-package majutsu
+  :vc (:url "https://github.com/0WD0/majutsu"
+       :rev :newest))
+
 (use-package comment-dwim-2
   :bind
   ("M-;" . comment-dwim-2))
@@ -885,6 +889,9 @@
               (lambda (a s v b)
                 (if a (my/org-export-to-weasyprint-pdf t s v b)
                   (org-open-file (my/org-export-to-weasyprint-pdf nil s v b)))))))))
+
+(with-eval-after-load 'org
+  (load (expand-file-name "scaled-clock" user-emacs-directory)))
 
 (use-package wordcloud
   :vc (:url "https://github.com/davep/wordcloud.el" :rev :newest))
