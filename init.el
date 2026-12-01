@@ -430,6 +430,12 @@
 
 (use-package agent-shell)
 
+(use-package eca
+  :vc (:url "https://github.com/editor-code-assistant/eca-emacs" :rev :newest)
+  :hook (eca-chat-mode . (lambda ()
+                           (setq-local auto-window-vscroll nil)
+                           (setq-local scroll-conservatively 101))))
+
 (use-package apheleia
   :hook (prog-mode . apheleia-global-mode))
 

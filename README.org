@@ -35,6 +35,7 @@ copying it.
   - [[#language-server-protocol][Language Server Protocol]]
   - [[#flycheck][Flycheck]]
   - [[#agent-shell][Agent Shell]]
+  - [[#eca][ECA]]
   - [[#apheleia][Apheleia]]
 - [[#languages][Languages]]
   - [[#dartflutter][Dart/Flutter]]
@@ -666,6 +667,14 @@ Flycheck for using linters and seeing errors.
 For the occasional use of LLMs I use agent-shell.
 #+begin_src emacs-lisp
 (use-package agent-shell)
+#+end_src
+** ECA
+#+begin_src emacs-lisp
+(use-package eca
+  :vc (:url "https://github.com/editor-code-assistant/eca-emacs" :rev :newest)
+  :hook (eca-chat-mode . (lambda ()
+                           (setq-local auto-window-vscroll nil)
+                           (setq-local scroll-conservatively 101))))
 #+end_src
 ** Apheleia
 Apheleia is a code formatter, which can use many many backends.
