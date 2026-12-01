@@ -1080,6 +1080,90 @@ to import ics files into my inbox.
   )
 #+end_src
 
+On my work notebook, GNOME Calendar syncs my Outlook calendar through
+Evolution (EWS). Evolution keeps a local SQLite cache, and each row
+holds one event as iCalendar text. Emacs reads a copy of that cache,
+converts it to a diary file, and the agenda shows the diary.
+#+begin_src emacs-lisp
+(when is-work
+  (defvar my/work-calendar-cache
+    (expand-file-name "~/.cache/evolution/calendar/10f692f1c12d498eb4564175c9ea9cdec55501e3/cache.db")
+    "Evolution cache of the Outlook calendar.")
+  (defvar my/work-diary-file
+    (expand-file-name "work-calendar.diary" user-emacs-directory)
+    "Diary file made from the Outlook calendar.")
+
+  (setq diary-file my/work-diary-file
+        org-agenda-include-diary t
+        icalendar-import-format "%s%l"
+        icalendar-import-format-location " (%s)")
+
+  (defun my/work-calendar--exclude-overrides (events)
+    "Return EVENTS with an EXDATE in each series for each changed instance.
+Outlook stores a moved or changed meeting of a series as a separate
+event with a RECURRENCE-ID. Without the EXDATE, icalendar.el shows
+the meeting twice: once from the series and once from the changed copy."
+    (let ((events (mapcar (lambda (e) (replace-regexp-in-string "\r?\n[ \t]" "" e))
+                          events))
+          (exdates (make-hash-table :test 'equal)))
+      (dolist (e events)
+        (when (string-match "^RECURRENCE-ID\\([^:\n]*:[^\r\n]+\\)" e)
+          (let ((exdate (concat "EXDATE" (match-string 1 e))))
+            (when (string-match "^UID:\\([^\r\n]+\\)" e)
+              (push exdate (gethash (match-string 1 e) exdates))))))
+      (mapcar (lambda (e)
+                (let ((dates (and (not (string-match-p "^RECURRENCE-ID" e))
+                                  (string-match "^UID:\\([^\r\n]+\\)" e)
+                                  (gethash (match-string 1 e) exdates))))
+                  (if (and dates (string-match "^RRULE[^\n]*\n" e))
+                      (concat (substring e 0 (match-end 0))
+                              (mapconcat (lambda (d) (concat d "\n")) dates)
+                              (substring e (match-end 0)))
+                    e)))
+              events)))
+
+  (defun my/work-calendar-refresh ()
+    "Convert the Evolution cache of the Outlook calendar to a diary file."
+    (interactive)
+    (require 'icalendar)
+    (let ((tmp (make-temp-file "work-calendar" nil ".db")))
+      (unwind-protect
+          (let* ((_ (copy-file my/work-calendar-cache tmp t))
+                 (db (sqlite-open tmp))
+                 (events (my/work-calendar--exclude-overrides
+                          (mapcar #'car (sqlite-select db "SELECT ECacheOBJ FROM ECacheObjects")))))
+            (sqlite-close db)
+            (when-let ((buf (get-file-buffer my/work-diary-file)))
+              (kill-buffer buf))
+            (when (file-exists-p my/work-diary-file)
+              (delete-file my/work-diary-file)) ; the import appends
+            (with-temp-buffer
+              (insert "BEGIN:VCALENDAR\nVERSION:2.0\n")
+              (dolist (event events) (insert event "\n"))
+              (insert "END:VCALENDAR\n")
+              (let ((inhibit-message t))
+                (icalendar-import-buffer my/work-diary-file t)))
+            (when-let ((buf (get-file-buffer my/work-diary-file)))
+              (kill-buffer buf))
+            (message "Work calendar: %d events" (length events)))
+        (delete-file tmp))))
+
+  (run-at-time "1 min" 900 #'my/work-calendar-refresh)
+
+  ;; Org builds each agenda day in a temporary fancy-diary buffer. Do
+  ;; not start mise and envrc there: they run external programs and
+  ;; made the agenda about one second slower.
+  (defun my/temporary-diary-buffer-p ()
+    (string= (buffer-name) "*temporary-fancy-diary-buffer*"))
+  (defun my/mise-exclude-p ()
+    (or (my/temporary-diary-buffer-p) (mise-default-exclude)))
+  (with-eval-after-load 'mise
+    (setq mise-exclude-predicate #'my/mise-exclude-p))
+  (with-eval-after-load 'envrc
+    (advice-add 'envrc-global-mode-enable-in-buffer :before-until
+                #'my/temporary-diary-buffer-p)))
+#+end_src
+
 Allows for faster creation of source blocks.
 #+begin_src emacs-lisp
 (use-package org-tempo
