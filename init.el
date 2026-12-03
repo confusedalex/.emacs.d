@@ -319,13 +319,11 @@
     '("x" "Absorb changes" magit-commit-absorb)))
 
 (use-package diff-hl
-  :hook ((dired-mode         . diff-hl-dired-mode-unless-remote)
+  :hook ((after-init         . global-diff-hl-mode)
+         (after-init         . diff-hl-flydiff-mode)
+         (dired-mode         . diff-hl-dired-mode-unless-remote)
          (magit-pre-refresh  . diff-hl-magit-pre-refresh)
-         (magit-post-refresh . diff-hl-magit-post-refresh))
-  :config
-  (global-diff-hl-mode 1)
-  (diff-hl-flydiff-mode 1)
-  )
+         (magit-post-refresh . diff-hl-magit-post-refresh)))
 
 (use-package mise
   :if (executable-find "mise")
@@ -335,9 +333,7 @@
 (use-package forge
   :after magit)
 
-(use-package majutsu
-  :vc (:url "https://github.com/0WD0/majutsu"
-       :rev :newest))
+(use-package vc-jj)
 
 (use-package comment-dwim-2
   :bind
@@ -1064,15 +1060,3 @@ the meeting twice: once from the series and once from the changed copy."
   :custom
   (network-stream-use-client-certificates t)
   )
-(custom-set-variables
- ;; custom-set-variables was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- '(package-selected-packages nil))
-(custom-set-faces
- ;; custom-set-faces was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- )

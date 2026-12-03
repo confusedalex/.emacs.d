@@ -527,13 +527,11 @@ visualize these changes in the fringe. ~diff-hl-flydiff-mode~ redraws
 the fringe on every change, not every file save as otherwise.
 #+begin_src emacs-lisp
 (use-package diff-hl
-  :hook ((dired-mode         . diff-hl-dired-mode-unless-remote)
+  :hook ((after-init         . global-diff-hl-mode)
+         (after-init         . diff-hl-flydiff-mode)
+         (dired-mode         . diff-hl-dired-mode-unless-remote)
          (magit-pre-refresh  . diff-hl-magit-pre-refresh)
-         (magit-post-refresh . diff-hl-magit-post-refresh))
-  :config
-  (global-diff-hl-mode 1)
-  (diff-hl-flydiff-mode 1)
-  )
+         (magit-post-refresh . diff-hl-magit-post-refresh)))
 
 (use-package mise
   :if (executable-find "mise")
@@ -548,9 +546,7 @@ can open, close or participate in Issues and even merge pull requests.
 #+end_src
 
 #+begin_src emacs-lisp
-(use-package majutsu
-  :vc (:url "https://github.com/0WD0/majutsu"
-       :rev :newest))
+(use-package vc-jj)
 #+end_src
 ** Code commenting
 ~comment-dwin-2~ makes commenting a nicer experience. It supports comments in front and at the end of a line.
