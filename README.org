@@ -95,9 +95,9 @@ Because I run emacs on linux and macos machines, I want to make some system spec
 
 #+begin_src emacs-lisp
 (cond
- (os-linux (defvar my/font-height 140 "The default font height for Emacs on Linux (in 1/10th points)."))
+ (os-linux (defvar my/font-height 110 "The default font height for Emacs on Linux (in 1/10th points)."))
  (os-macos (defvar my/font-height 180 "The default font height for Emacs on macOS (in 1/10th points)."))
- (t (defvar my/font-height 140 "The default font height for Emacs on Windows and other systems (in 1/10th points).")))
+ (t (defvar my/font-height 110 "The default font height for Emacs on Windows and other systems (in 1/10th points).")))
 #+end_src
 ** macos
 These are some macos specific settings, which change the meta-key do the command-key on macos and disables the option key in Emacs.
@@ -283,8 +283,8 @@ Shows preview of files in dired buffer.
 #+end_src
 ** Font
 #+begin_src emacs-lisp
-(set-face-attribute 'default nil :family "AporeticSerifMonoNerdFont" :height my/font-height)
-(set-face-attribute 'variable-pitch nil :family "Aporetic Sans" :height 1.5)
+(set-face-attribute 'default nil :family "Ioskeley Mono Nerd Font" :height my/font-height)
+(set-face-attribute 'variable-pitch nil :family "IoskeleyMonoNerdFont" :height 1.5)
 #+end_src
 * Appearance
 Ignore compile errors and warnings when starting Emacs.

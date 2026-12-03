@@ -10,9 +10,9 @@
 (defvar is-work (string= system-name "avin5K0B2K4"))
 
 (cond
- (os-linux (defvar my/font-height 140 "The default font height for Emacs on Linux (in 1/10th points)."))
+ (os-linux (defvar my/font-height 110 "The default font height for Emacs on Linux (in 1/10th points)."))
  (os-macos (defvar my/font-height 180 "The default font height for Emacs on macOS (in 1/10th points)."))
- (t (defvar my/font-height 140 "The default font height for Emacs on Windows and other systems (in 1/10th points).")))
+ (t (defvar my/font-height 110 "The default font height for Emacs on Windows and other systems (in 1/10th points).")))
 
 (when os-macos
   (set-fontset-font t nil "SF Pro Display" nil 'append)
@@ -142,8 +142,8 @@
    )
   )
 
-(set-face-attribute 'default nil :family "AporeticSerifMonoNerdFont" :height my/font-height)
-(set-face-attribute 'variable-pitch nil :family "Aporetic Sans" :height 1.5)
+(set-face-attribute 'default nil :family "Ioskeley Mono Nerd Font" :height my/font-height)
+(set-face-attribute 'variable-pitch nil :family "IoskeleyMonoNerdFont" :height 1.5)
 
 (add-to-list 'display-buffer-alist                                                      
              '("\\`\\*\\(Warnings\\|Compile-Log\\)\\*\\'"                               
